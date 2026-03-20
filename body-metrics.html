@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Body Metrics — BMR & TDEE v2</title>
+<style>
+  :root {
+    --bg:       #0c0e13;
+    --surface:  #131620;
+    --card:     #191d28;
+    --card2:    #1e2230;
+    --border:   #252a38;
+    --border2:  #2e3448;
+    --accent:   #4f8ef7;
+    --purple:   #7c5fe6;
+    --green:    #3ecf8e;
+    --yellow:   #f5a623;
+    --red:      #e05252;
+    --cyan:     #38c4d4;
+    --text:     #e4e7f0;
+    --muted:    #636b80;
+    --label:    #9ca3af;
+    --warn-bg:  rgba(245,166,35,.07);
+    --warn-bd:  rgba(245,166,35,.22);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    line-height: 1.5;
+    font-size: 14px;
+  }
+  /* ── Header ───────────────────────────── */
+  .page-header {
+    padding: 18px 32px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    justify-content: space-between;
+  }
+  .page-header h1 { font-size: 1.1rem; font-weight: 800; letter-spacing: .015em; }
+  .header-sub { color: var(--muted); font-size: .72rem; margin-top: 1px; }
+  .profile-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(79,142,247,.08);
+    border: 1px solid rgba(79,142,247,.18);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: .7rem;
+    color: var(--accent);
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  /* ── Layout ───────────────────────────── */
+  .layout {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 20px;
+    padding: 20px 32px;
+    max-width: 1400px;
+    align-items: start;
+  }
+  @media (max-width: 950px) { .layout { grid-template-columns: 1fr; padding: 14px 16px; } }
+  /* ── Card ─────────────────────────────── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card-title {
+    font-size: .67rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  /* ── Form ─────────────────────────────── */
+  .form-group { margin-bottom: 12px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  label {
+    display: block;
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--label);
+    margin-bottom: 4px;
+    letter-spacing: .03em;
+  }
+  label .hint { font-weight: 400; color: var(--muted); }
+  input[type="number"], input[type="date"], select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    padding: 7px 10px;
+    font-size: .82rem;
+    outline: none;
+    transition: border-color .15s;
+    -webkit-appearance: none; appearance: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.5); cursor: pointer; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 4px;
+  }
+  .unit-toggle {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    overflow: hidden;
+    width: fit-content;
+    margin-bottom: 14px;
+  }
+  .unit-toggle button {
+    padding: 5px 16px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .unit-toggle button.active { background: var(--accent); color: #fff; }
+  details { margin-bottom: 10px; }
+  summary {
+    cursor: pointer;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 7px 0;
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  summary::before { content: '▸'; font-size: .65rem; }
+  details[open] summary::before { content: '▾'; }
+  .details-body { padding: 10px 0 4px; }
+  .cb-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 8px; font-size: .79rem; color: var(--label);
+  }
+  .cb-row input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; }
+  .seg-label { font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  hr.section-div { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
+  .submit-btn {
+    width: 100%;
+    padding: 11px;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    border: none;
+    border-radius: 9px;
+    color: #fff;
+    font-size: .88rem;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: .04em;
+    transition: opacity .15s, transform .1s;
+    margin-top: 6px;
+  }
+  .submit-btn:hover { opacity: .9; transform: translateY(-1px); }
+  .submit-btn:active { transform: translateY(0); }
+  /* ── Supplement Note ──────────────────── */
+  .supp-note {
+    background: rgba(62,207,142,.06);
+    border: 1px solid rgba(62,207,142,.18);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: .72rem;
+    color: #5ed6a8;
+    margin-bottom: 12px;
+    line-height: 1.55;
+  }
+  .supp-note strong { color: var(--green); font-weight: 700; }
+  /* ── Slider row ───────────────────────── */
+  .slider-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 4px;
+  }
+  .slider-row input[type="range"] { flex: 1; }
+  .slider-val {
+    min-width: 46px; text-align: right;
+    font-size: .82rem; font-weight: 700; color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .threshold-note { font-size: .68rem; color: var(--muted); margin-top: 3px; }
+  /* ── Dashboard ────────────────────────── */
+  .dash-right { display: flex; flex-direction: column; gap: 16px; }
+  /* TDEE Three-Card Row */
+  .tdee-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .tdee-row { grid-template-columns: 1fr; } }
+  .tdee-card {
+    border-radius: 12px;
+    padding: 18px 16px;
+    border: 1px solid;
+    text-align: center;
+    position: relative;
+  }
+  .tdee-card.primary {
+    background: linear-gradient(145deg, #191e30, #1c2238);
+    border-color: rgba(79,142,247,.3);
+  }
+  .tdee-card.training {
+    background: linear-gradient(145deg, #172a22, #1a2e25);
+    border-color: rgba(62,207,142,.25);
+  }
+  .tdee-card.rest {
+    background: linear-gradient(145deg, #201828, #22182c);
+    border-color: rgba(124,95,230,.25);
+  }
+  .tc-label {
+    font-size: .65rem; font-weight: 800; letter-spacing: .14em;
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  .primary .tc-label { color: rgba(79,142,247,.8); }
+  .training .tc-label { color: rgba(62,207,142,.8); }
+  .rest .tc-label { color: rgba(124,95,230,.8); }
+  .tc-value {
+    font-size: 2.4rem; font-weight: 800; line-height: 1;
+    letter-spacing: -.02em;
+  }
+  .primary .tc-value { color: var(--accent); }
+  .training .tc-value { color: var(--green); }
+  .rest .tc-value { color: var(--purple); }
+  .tc-sub { font-size: .7rem; color: var(--muted); margin-top: 5px; }
+  .tc-days {
+    display: inline-block;
+    font-size: .63rem; font-weight: 700;
+    padding: 2px 8px; border-radius: 99px; margin-top: 6px;
+  }
+  .primary .tc-days { background: rgba(79,142,247,.12); color: var(--accent); }
+  .training .tc-days { background: rgba(62,207,142,.12); color: var(--green); }
+  .rest .tc-days { background: rgba(124,95,230,.12); color: var(--purple); }
+  /* Energy Balance Bar */
+  .balance-card { padding: 16px 18px; }
+  .balance-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .balance-status {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: .75rem; font-weight: 800;
+    padding: 3px 10px; border-radius: 99px; letter-spacing: .05em;
+  }
+  .status-deficit { background: rgba(224,82,82,.13); color: var(--red); }
+  .status-surplus { background: rgba(79,142,247,.12); color: var(--accent); }
+  .status-maintenance { background: rgba(99,107,128,.12); color: var(--muted); }
+  .balance-bar-wrap { height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; margin-bottom: 8px; }
+  .balance-bar { height: 100%; border-radius: 99px; transition: width .5s ease; }
+  .balance-nums { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); }
+  .balance-nums span strong { color: var(--text); font-weight: 700; }
+  .no-intake { font-size: .75rem; color: var(--muted); padding: 8px 0; }
+  /* Metric tiles */
+  .tile-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 800px) { .tile-grid { grid-template-columns: 1fr 1fr; } }
+  .tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px 12px 10px;
+  }
+  .tile .tl { font-size: .63rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+  .tile .tv { font-size: 1.3rem; font-weight: 800; line-height: 1; }
+  .tile .ts { font-size: .67rem; color: var(--muted); margin-top: 2px; }
+  /* Breakdown */
+  .stacked-bar {
+    height: 10px; border-radius: 6px; background: var(--border2);
+    overflow: hidden; display: flex; margin: 10px 0 16px;
+  }
+  .bar-seg { height: 100%; transition: width .45s ease; }
+  .br-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 0; border-bottom: 1px solid rgba(37,42,56,.7);
+  }
+  .br-row:last-child { border-bottom: none; }
+  .br-l { display: flex; align-items: center; gap: 9px; }
+  .br-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .br-name { font-size: .8rem; font-weight: 700; }
+  .br-desc { font-size: .67rem; color: var(--muted); }
+  .br-val { font-size: .85rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  /* BMR cross-check */
+  .cc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .cc-tile {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px;
+  }
+  .cc-tile .cl { font-size: .63rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .cc-tile .cv { font-size: 1.1rem; font-weight: 800; margin-top: 2px; }
+  .badge {
+    display: inline-block; font-size: .62rem; font-weight: 800;
+    padding: 2px 7px; border-radius: 99px; margin-left: 8px; vertical-align: middle;
+  }
+  .badge-avg { background: rgba(79,142,247,.15); color: var(--accent); }
+  .badge-ok  { background: rgba(62,207,142,.15); color: var(--green); }
+  .diverge-note {
+    font-size: .71rem; color: var(--yellow);
+    background: var(--warn-bg); border: 1px solid var(--warn-bd);
+    border-radius: 7px; padding: 7px 10px; margin-bottom: 10px;
+  }
+  /* Warnings */
+  .warnings-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .warn-chip {
+    display: flex; align-items: flex-start; gap: 7px;
+    background: var(--warn-bg); border: 1px solid var(--warn-bd);
+    border-radius: 7px; padding: 7px 10px; font-size: .73rem; color: var(--yellow);
+  }
+  .warn-chip::before { content: '⚠'; flex-shrink: 0; }
+  /* Weekly summary */
+  .weekly-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  @media (max-width: 700px) { .weekly-grid { grid-template-columns: 1fr 1fr; } }
+  .wk-tile {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 11px;
+  }
+  .wk-tile .wl { font-size: .63rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+  .wk-tile .wv { font-size: 1.05rem; font-weight: 800; }
+  /* Placeholder */
+  .dash-placeholder {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 280px; color: var(--muted);
+    text-align: center; gap: 10px;
+    border: 1px dashed var(--border); border-radius: 12px; padding: 32px;
+  }
+  .dash-placeholder p { font-size: .82rem; }
+  /* History */
+  .history-section { padding: 0 32px 32px; max-width: 1400px; }
+  @media (max-width: 950px) { .history-section { padding: 0 16px 24px; } }
+  .hist-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  }
+  .hist-title { font-size: .67rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .clear-btn {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 6px; padding: 4px 12px; font-size: .72rem; cursor: pointer; transition: all .15s;
+  }
+  .clear-btn:hover { border-color: var(--red); color: var(--red); }
+  .history-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+  .history-table th {
+    text-align: left; padding: 8px 12px;
+    font-size: .63rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--muted); border-bottom: 1px solid var(--border);
+  }
+  .history-table td { padding: 8px 12px; border-bottom: 1px solid rgba(37,42,56,.5); }
+  .history-table tr:last-child td { border-bottom: none; }
+  .history-table tr:hover td { background: rgba(79,142,247,.04); }
+  .history-table td.num { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .empty-state { text-align: center; padding: 28px; color: var(--muted); font-size: .8rem; }
+  .del-row-btn {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: .75rem; padding: 2px 6px; border-radius: 4px; transition: all .12s;
+  }
+  .del-row-btn:hover { color: var(--red); background: rgba(224,82,82,.1); }
+  /* Inline stat pair */
+  .stat-pair { display: flex; gap: 4px; align-items: baseline; }
+  .stat-pair .sp-v { font-weight: 800; }
+  .stat-pair .sp-u { font-size: .67rem; color: var(--muted); }
+  /* Deficit prompt */
+  .deficit-prompt {
+    background: rgba(79,142,247,.06); border: 1px solid rgba(79,142,247,.18);
+    border-radius: 8px; padding: 9px 12px; font-size: .73rem; color: #7ab0f5;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <div>
+    <h1>Body Metrics</h1>
+    <div class="header-sub">BMR + TDEE · Tinsley FFM 2019 · Cunningham 1980 · Rate-Based EEE · Training / Rest Split</div>
+  </div>
+  <div class="profile-pill">⚡ Thermogenic + NutraBio Super Carb Protocol</div>
+</header>
+
+<div class="layout">
+
+  <!-- ════════════ LEFT FORM ════════════ -->
+  <div>
+    <div class="card">
+      <p class="card-title">Entry</p>
+
+      <div class="unit-toggle">
+        <button id="btn-kg" class="active" onclick="setUnit('kg')">kg</button>
+        <button id="btn-lb" onclick="setUnit('lb')">lbs</button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label id="wt-label">Body Weight (kg)</label>
+          <input type="number" id="weight" min="30" max="500" step="0.1" placeholder="e.g. 95.0" />
+        </div>
+        <div class="form-group">
+          <label>Body Fat (%)</label>
+          <input type="number" id="bf" min="3" max="60" step="0.1" placeholder="e.g. 18" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Entry Date</label>
+        <input type="date" id="entry-date" />
+      </div>
+
+      <!-- Macros & Diet -->
+      <details open>
+        <summary>Macros &amp; Diet</summary>
+        <div class="details-body">
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>Protein <span class="hint">(kcal)</span></label>
+              <input type="number" id="prot-kcal" min="0" step="1" placeholder="e.g. 800" />
+            </div>
+            <div class="form-group">
+              <label>Carbs <span class="hint">(kcal)</span></label>
+              <input type="number" id="carb-kcal" min="0" step="1" placeholder="e.g. 900" />
+            </div>
+            <div class="form-group">
+              <label>Fat <span class="hint">(kcal)</span></label>
+              <input type="number" id="fat-kcal" min="0" step="1" placeholder="e.g. 500" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Whole-Food Ratio <span class="hint">(% minimally processed)</span></label>
+            <div class="slider-row">
+              <input type="range" id="wf-ratio" min="0" max="100" step="5" value="80"
+                     oninput="syncWholeFoodLabel()" />
+              <span class="slider-val" id="wf-label">80%</span>
+            </div>
+            <div class="threshold-note" id="wf-note">≥ 80% — whole-food TEF multiplier active (×1.15, Barr &amp; Wright 2010)</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- NEAT -->
+      <details>
+        <summary>NEAT — Activity Level</summary>
+        <div class="details-body">
+          <div class="form-group">
+            <label>Activity Tier</label>
+            <select id="neat-tier" onchange="syncNeatTier()">
+              <option value="300">Tier 1 — Sedentary desk, &lt;5k steps (300 kcal)</option>
+              <option value="550" selected>Tier 2 — Desk + 7k–10k steps (550 kcal)</option>
+              <option value="950">Tier 3 — On-feet job / 12k+ steps (950 kcal)</option>
+              <option value="1500">Tier 4 — Physical labor (1,500 kcal)</option>
+              <option value="0">Custom (enter below)</option>
+            </select>
+          </div>
+          <div class="form-group" id="neat-custom-wrap" style="display:none;">
+            <label>Custom NEAT <span class="hint">(kcal/day)</span></label>
+            <input type="number" id="neat-custom" min="0" step="10" placeholder="e.g. 700" />
+          </div>
+          <div class="threshold-note" style="color:var(--cyan);">
+            NEAT is a fixed input — no deficit suppression applied (avoids circular dependency with TDEE).
+          </div>
+        </div>
+      </details>
+
+      <!-- Resistance Training -->
+      <details>
+        <summary>Resistance Training</summary>
+        <div class="details-body">
+          <div class="form-group">
+            <label>Intensity</label>
+            <select id="rt-intensity">
+              <option value="low">Low — light loads, isolation, long rest (5 kcal/min)</option>
+              <option value="medium" selected>Medium — compounds + isolation, 60–90s rest (8 kcal/min)</option>
+              <option value="high">High — heavy compounds, supersets, drop sets (11 kcal/min)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div>
+              <p class="seg-label">Session Duration</p>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Hours</label>
+                  <input type="number" id="rt-hours" min="0" max="3" step="1" placeholder="0" />
+                </div>
+                <div class="form-group">
+                  <label>Minutes</label>
+                  <input type="number" id="rt-minutes" min="0" max="59" step="1" placeholder="75" />
+                </div>
+              </div>
+            </div>
+            <div class="form-group" style="align-self:flex-end;">
+              <label>Days / Week</label>
+              <input type="number" id="rt-days" min="0" max="7" step="1" placeholder="4" />
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Cardio -->
+      <details>
+        <summary>Cardio — Steady-State</summary>
+        <div class="details-body">
+          <div class="form-group">
+            <label>Modality <span class="hint">(MET)</span></label>
+            <select id="cardio-met">
+              <option value="4.3">Walking 3.5 mph (MET 4.3)</option>
+              <option value="8.3" selected>Jogging 5 mph (MET 8.3)</option>
+              <option value="6.8">Cycling moderate (MET 6.8)</option>
+              <option value="5.0">Elliptical moderate (MET 5.0)</option>
+              <option value="9.0">Stairmaster (MET 9.0)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div>
+              <p class="seg-label">Session Duration</p>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Hours</label>
+                  <input type="number" id="cardio-hours" min="0" max="3" step="1" placeholder="0" />
+                </div>
+                <div class="form-group">
+                  <label>Minutes</label>
+                  <input type="number" id="cardio-minutes" min="0" max="59" step="1" placeholder="30" />
+                </div>
+              </div>
+            </div>
+            <div class="form-group" style="align-self:flex-end;">
+              <label>Days / Week</label>
+              <input type="number" id="cardio-days" min="0" max="7" step="1" placeholder="3" />
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- HIIT -->
+      <details>
+        <summary>HIIT</summary>
+        <div class="details-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Active Bout Minutes <span class="hint">(work intervals only)</span></label>
+              <input type="number" id="hiit-active-min" min="0" step="1" placeholder="e.g. 20" />
+            </div>
+            <div class="form-group">
+              <label>Work-Bout MET</label>
+              <select id="hiit-met">
+                <option value="8.0">Sprint cycling (~8.0)</option>
+                <option value="9.0" selected>Stairmaster sprint (~9.0)</option>
+                <option value="10.0">Battle ropes / sled (~10.0)</option>
+                <option value="12.0">All-out sprint running (~12.0)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Days / Week</label>
+            <input type="number" id="hiit-days" min="0" max="7" step="1" placeholder="2" />
+          </div>
+          <div class="threshold-note">×1.175 EPOC multiplier applied per Knab et al. 2011.</div>
+        </div>
+      </details>
+
+      <!-- Session Overlap -->
+      <details>
+        <summary>Session Scheduling &amp; Overlap</summary>
+        <div class="details-body">
+          <div class="form-group">
+            <label>Overlap Days / Week <span class="hint">(days where RT + cardio occur together)</span></label>
+            <input type="number" id="overlap-days" min="0" max="7" step="1" placeholder="0" />
+          </div>
+          <div class="threshold-note">
+            Training days = (RT days + cardio days + HIIT days) − overlap days.<br/>
+            Rest days = 7 − training days. Used to compute TDEE per training-day and rest-day.
+          </div>
+        </div>
+      </details>
+
+      <!-- Supplements -->
+      <details>
+        <summary>Supplements &amp; Modifiers</summary>
+        <div class="details-body">
+          <div class="supp-note">
+            <strong>Active Protocol</strong><br/>
+            · Thermogenic fat burner (caffeine anhydrous + adrenergic) — ~90 min pre-training<br/>
+            · Stimulant-free pre-workout: 6g L-citrulline, 3g β-alanine — ~40 min pre-training<br/>
+            · NutraBio Super Carb: 25g HBCD/scoop (~100 kcal) — count toward Carbs field above
+          </div>
+          <div class="form-group">
+            <label>Caffeine <span class="hint">(mg — from thermogenic pre-workout)</span></label>
+            <input type="number" id="caffeine" min="0" max="800" step="25" placeholder="200" value="200" />
+          </div>
+          <div class="threshold-note">
+            ×1.05 EEE multiplier applied if 200–400 mg (Dulloo et al. 1989; Schubert et al. 2014). Enter 0 to disable.
+          </div>
+        </div>
+      </details>
+
+      <!-- Adaptive Thermogenesis -->
+      <details>
+        <summary>Adaptive Thermogenesis (AT)</summary>
+        <div class="details-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Consecutive Deficit Weeks</label>
+              <input type="number" id="deficit-weeks" min="0" step="1" placeholder="0 = none / maintenance" />
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:12px;">
+              <div class="cb-row" style="margin:0;">
+                <input type="checkbox" id="has-rt" checked />
+                <span>Resistance training maintained during deficit</span>
+              </div>
+            </div>
+          </div>
+          <div class="threshold-note">
+            AT = 0 at maintenance or surplus. Set deficit weeks to 0 if not currently cutting.
+          </div>
+        </div>
+      </details>
+
+      <button class="submit-btn" onclick="calculate()">Calculate &amp; Log Entry</button>
+    </div>
+  </div>
+
+  <!-- ════════════ RIGHT DASHBOARD ════════════ -->
+  <div class="dash-right" id="dashboard">
+    <div class="dash-placeholder">
+      <svg width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24">
+        <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+      </svg>
+      <p>Enter your metrics and press <strong>Calculate &amp; Log Entry</strong> to populate the dashboard.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════════ HISTORY ════════════ -->
+<div class="history-section">
+  <div class="hist-header">
+    <span class="hist-title">Log History</span>
+    <button class="clear-btn" onclick="clearHistory()">Clear All</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div id="history-wrap">
+      <div class="empty-state">No entries logged yet. Calculate an entry to begin tracking.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   STATE & CONSTANTS
+═══════════════════════════════════════════════════ */
+let currentUnit = 'kg';
+
+const NEAT_VALUES = { 300: 300, 550: 550, 950: 950, 1500: 1500 };
+
+/* ═══════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════ */
+(function init() {
+  document.getElementById('entry-date').value = new Date().toISOString().split('T')[0];
+  syncWholeFoodLabel();
+  renderHistory();
+})();
+
+/* ═══════════════════════════════════════════════════
+   UNIT TOGGLE
+═══════════════════════════════════════════════════ */
+function setUnit(u) {
+  currentUnit = u;
+  document.getElementById('btn-kg').classList.toggle('active', u === 'kg');
+  document.getElementById('btn-lb').classList.toggle('active', u === 'lb');
+  document.getElementById('wt-label').textContent =
+    u === 'kg' ? 'Body Weight (kg)' : 'Body Weight (lbs)';
+}
+
+/* ═══════════════════════════════════════════════════
+   FORM SYNC HELPERS
+═══════════════════════════════════════════════════ */
+function syncWholeFoodLabel() {
+  const v = parseInt(document.getElementById('wf-ratio').value);
+  document.getElementById('wf-label').textContent = v + '%';
+  const note = document.getElementById('wf-note');
+  if (v >= 80) {
+    note.textContent = '≥ 80% — whole-food TEF multiplier active (×1.15, Barr & Wright 2010)';
+    note.style.color = 'var(--green)';
+  } else {
+    note.textContent = `${v}% — below 80% threshold, standard TEF coefficients applied`;
+    note.style.color = 'var(--muted)';
+  }
+}
+
+function syncNeatTier() {
+  const tier = document.getElementById('neat-tier').value;
+  const customWrap = document.getElementById('neat-custom-wrap');
+  customWrap.style.display = tier === '0' ? 'block' : 'none';
+}
+
+/* ═══════════════════════════════════════════════════
+   READ FORM INPUTS
+═══════════════════════════════════════════════════ */
+function readInputs() {
+  const neatTier = document.getElementById('neat-tier').value;
+  const neatCustom = parseFloat(document.getElementById('neat-custom').value);
+  const neatKcal = neatTier === '0'
+    ? (neatCustom || 0)
+    : (parseFloat(neatTier) || 550);
+
+  return {
+    bw:            parseFloat(document.getElementById('weight').value) || 0,
+    bf:            parseFloat(document.getElementById('bf').value) || 0,
+    date:          document.getElementById('entry-date').value,
+    unit:          currentUnit,
+    prot_kcal:     parseFloat(document.getElementById('prot-kcal').value) || 0,
+    carb_kcal:     parseFloat(document.getElementById('carb-kcal').value) || 0,
+    fat_kcal:      parseFloat(document.getElementById('fat-kcal').value) || 0,
+    wf_ratio:      parseInt(document.getElementById('wf-ratio').value) / 100,
+    neat_kcal:     neatKcal,
+    rt_intensity:  document.getElementById('rt-intensity').value,
+    rt_hours:      parseInt(document.getElementById('rt-hours').value)   || 0,
+    rt_minutes:    parseInt(document.getElementById('rt-minutes').value) || 0,
+    rt_days:       parseInt(document.getElementById('rt-days').value)    || 0,
+    caffeine_mg:   parseFloat(document.getElementById('caffeine').value) || 0,
+    cardio_hours:  parseInt(document.getElementById('cardio-hours').value)   || 0,
+    cardio_minutes:parseInt(document.getElementById('cardio-minutes').value) || 0,
+    cardio_days:   parseInt(document.getElementById('cardio-days').value)    || 0,
+    cardio_met:    parseFloat(document.getElementById('cardio-met').value)   || 8.3,
+    hiit_active_min: parseFloat(document.getElementById('hiit-active-min').value) || 0,
+    hiit_met:      parseFloat(document.getElementById('hiit-met').value)   || 9.0,
+    hiit_days:     parseInt(document.getElementById('hiit-days').value)    || 0,
+    overlap_days:  parseInt(document.getElementById('overlap-days').value) || 0,
+    deficit_weeks: parseInt(document.getElementById('deficit-weeks').value) || 0,
+    has_rt:        document.getElementById('has-rt').checked,
+  };
+}
+
+/* ═══════════════════════════════════════════════════
+   CORE CALCULATION ENGINE
+═══════════════════════════════════════════════════ */
+function computeMetrics(inp) {
+  const warnings = [];
+
+  /* Unit conversion */
+  const bw_kg = inp.unit === 'lb' ? inp.bw * 0.453592 : inp.bw;
+
+  /* Validation */
+  if (bw_kg < 30 || bw_kg > 250)
+    warnings.push(`Body weight (${bw_kg.toFixed(1)} kg) outside valid range of 30–250 kg.`);
+  if (inp.bf < 3 || inp.bf > 60)
+    warnings.push(`Body fat % (${inp.bf}%) outside valid range of 3–60%.`);
+  if (inp.deficit_weeks < 0)
+    warnings.push('Deficit weeks must be a non-negative integer.');
+
+  /* ── Step 1: BMR ─────────────────────────────── */
+  const ffm = bw_kg * (1 - inp.bf / 100);
+  const fm  = bw_kg * (inp.bf / 100);
+  const bmr_t = (25.9 * ffm) + 284;          // Tinsley 2019
+  const bmr_c = (22   * ffm) + 500;          // Cunningham 1980
+  const diverges = Math.abs(bmr_t - bmr_c) > 100;
+  const bmr = diverges ? (bmr_t + bmr_c) / 2 : bmr_t;
+
+  /* ── Step 2a: TEF ────────────────────────────── */
+  const p = inp.prot_kcal, c = inp.carb_kcal, f = inp.fat_kcal;
+  const total_kcal = p + c + f;
+  let tef = 0, tef_pct_raw = 0;
+  if (total_kcal > 0) {
+    tef_pct_raw = (p * 0.25 + c * 0.075 + f * 0.015) / total_kcal;
+    if (inp.wf_ratio > 0.80) tef_pct_raw *= 1.15;
+    tef = total_kcal * tef_pct_raw;
+    if (tef_pct_raw < 0.05 || tef_pct_raw > 0.20)
+      warnings.push(`TEF% (${r1(tef_pct_raw*100)}%) is outside the expected 5–20% range. Review macro distribution.`);
+  }
+
+  /* ── Step 2b: NEAT ───────────────────────────── */
+  /* No deficit suppression — fixed input to avoid circular dependency */
+  const neat = inp.neat_kcal;
+
+  /* ── Step 2c: EEE — per session ─────────────── */
+  const rt_rate_map  = { low: 5, medium: 8, high: 11 };
+  const rt_rate      = rt_rate_map[inp.rt_intensity] || 8;
+  const rt_min       = inp.rt_hours * 60 + inp.rt_minutes;
+  const caff_mult    = (inp.caffeine_mg >= 200 && inp.caffeine_mg <= 400) ? 1.05 : 1.0;
+  const eee_rt_raw   = rt_min > 0 ? rt_rate * rt_min : 0;
+  const eee_rt_sess  = eee_rt_raw * caff_mult;
+
+  const cardio_min      = inp.cardio_hours * 60 + inp.cardio_minutes;
+  const eee_cardio_sess = cardio_min > 0
+    ? cardio_min * (inp.cardio_met * 3.5 * bw_kg) / 200
+    : 0;
+
+  const eee_hiit_active = inp.hiit_active_min > 0
+    ? inp.hiit_active_min * (inp.hiit_met * 3.5 * bw_kg) / 200
+    : 0;
+  const eee_hiit_sess = eee_hiit_active * 1.175;   // ×1.175 EPOC, Knab 2011
+
+  /* ── Step 2c: EEE — weekly aggregation ──────── */
+  const rt_days    = inp.rt_days    || 0;
+  const card_days  = inp.cardio_days || 0;
+  const hiit_days  = inp.hiit_days  || 0;
+  const overlap    = inp.overlap_days || 0;
+
+  const eee_weekly     = (eee_rt_sess * rt_days) +
+                         (eee_cardio_sess * card_days) +
+                         (eee_hiit_sess * hiit_days);
+  const eee_daily_avg  = eee_weekly / 7;
+
+  const total_sessions = rt_days + card_days + hiit_days;
+  const training_days  = Math.min(7, Math.max(0, total_sessions - overlap));
+  const rest_days      = 7 - training_days;
+
+  if (total_sessions > 10)
+    warnings.push(`Combined weekly training sessions (${total_sessions}) exceeds 10. Confirm this is intentional.`);
+
+  /* ── Step 2d: AT ─────────────────────────────── */
+  const dw = inp.deficit_weeks || 0;
+  let at_pct = 0;
+  if (dw > 0) {
+    if      (dw <= 4)  at_pct = inp.has_rt ? 0.03  : 0.05;
+    else if (dw <= 12) at_pct = inp.has_rt ? 0.05  : 0.08;
+    else               at_pct = inp.has_rt ? 0.065 : 0.12;
+  }
+  const at = bmr * at_pct;
+
+  /* ── TDEE variants ───────────────────────────── */
+  const tdee_avg      = bmr + tef + neat + eee_daily_avg - at;
+  const tdee_training = training_days > 0
+    ? bmr + tef + neat + (eee_weekly / training_days) - at
+    : tdee_avg;
+  const tdee_rest     = bmr + tef + neat - at;
+
+  /* ── Deficit detection ───────────────────────── */
+  const daily_intake  = total_kcal;
+  let deficit_kcal    = null;
+  let deficit_status  = null;
+  if (daily_intake > 0) {
+    deficit_kcal   = tdee_avg - daily_intake;
+    deficit_status = deficit_kcal > 50 ? 'deficit'
+                   : deficit_kcal < -50 ? 'surplus'
+                   : 'maintenance';
+  }
+
+  /* ── TDEE range validation ───────────────────── */
+  if (tdee_avg < 1200 || tdee_avg > 6000)
+    warnings.push(`TDEE avg (${Math.round(tdee_avg)} kcal) is outside the expected male range of 1,200–6,000 kcal. Review inputs.`);
+
+  return {
+    bw_kg:           r2(bw_kg),
+    ffm:             r2(ffm),
+    fm:              r2(fm),
+    lbm:             r2(ffm),
+    bmr_t:           Math.round(bmr_t),
+    bmr_c:           Math.round(bmr_c),
+    diverges,
+    bmr:             Math.round(bmr),
+    tef_pct:         r1(tef_pct_raw * 100),
+    tef:             Math.round(tef),
+    neat:            Math.round(neat),
+    eee_rt_raw:      Math.round(eee_rt_raw),
+    eee_rt_sess:     Math.round(eee_rt_sess),
+    eee_cardio_sess: Math.round(eee_cardio_sess),
+    eee_hiit_sess:   Math.round(eee_hiit_sess),
+    eee_weekly:      Math.round(eee_weekly),
+    eee_daily_avg:   Math.round(eee_daily_avg),
+    training_days,
+    rest_days,
+    at_pct:          r1(at_pct * 100),
+    at:              Math.round(at),
+    tdee_avg:        Math.round(tdee_avg),
+    tdee_training:   Math.round(tdee_training),
+    tdee_rest:       Math.round(tdee_rest),
+    total_kcal:      Math.round(total_kcal),
+    deficit_kcal:    deficit_kcal !== null ? Math.round(deficit_kcal) : null,
+    deficit_status,
+    caff_mult,
+    warnings,
+  };
+}
+
+function r2(v) { return Math.round(v * 100) / 100; }
+function r1(v) { return Math.round(v * 10)  / 10; }
+function fmt(n) { return Math.round(n).toLocaleString(); }
+
+/* ═══════════════════════════════════════════════════
+   CALCULATE & LOG
+═══════════════════════════════════════════════════ */
+function calculate() {
+  const inputs = readInputs();
+  if (!inputs.bw || !inputs.bf) {
+    alert('Body weight and body fat % are required.');
+    return;
+  }
+
+  const r = computeMetrics(inputs);
+
+  const history = getHistory();
+  history.unshift({ inputs, results: r, unit: currentUnit, ts: Date.now() });
+  localStorage.setItem('bm_history', JSON.stringify(history.slice(0, 52)));
+
+  renderDashboard(inputs, r);
+  renderHistory();
+}
+
+/* ═══════════════════════════════════════════════════
+   DASHBOARD RENDER
+═══════════════════════════════════════════════════ */
+function renderDashboard(inp, r) {
+  /* Stacked bar % */
+  const pos_total = r.bmr + r.tef + r.neat + r.eee_daily_avg;
+  const pct = v => pos_total > 0 ? r2((v / pos_total) * 100) : 0;
+
+  /* Diverge badge */
+  const divBadge = r.diverges
+    ? `<span class="badge badge-avg">Averaged</span>`
+    : `<span class="badge badge-ok">Within 100 kcal</span>`;
+
+  const divNote = r.diverges
+    ? `<div class="diverge-note">Tinsley and Cunningham estimates diverge &gt;100 kcal — BMR set to their average per reconciliation protocol.</div>`
+    : '';
+
+  /* Energy balance section */
+  let balanceHtml;
+  if (r.deficit_kcal !== null) {
+    const isDeficit     = r.deficit_status === 'deficit';
+    const isSurplus     = r.deficit_status === 'surplus';
+    const statusClass   = isDeficit ? 'status-deficit' : isSurplus ? 'status-surplus' : 'status-maintenance';
+    const statusLabel   = isDeficit ? `▼ Deficit  ${fmt(Math.abs(r.deficit_kcal))} kcal/day`
+                        : isSurplus ? `▲ Surplus  ${fmt(Math.abs(r.deficit_kcal))} kcal/day`
+                        : '◼ Maintenance  ±50 kcal';
+    const barW = Math.min(100, Math.max(2, (r.total_kcal / r.tdee_avg) * 100)).toFixed(1);
+    const barColor = isDeficit ? 'var(--red)' : isSurplus ? 'var(--accent)' : 'var(--green)';
+    const deficitPrompt = isDeficit
+      ? `<div class="deficit-prompt">You are in a deficit of <strong>${fmt(r.deficit_kcal)} kcal/day</strong>.
+         After each week of sustained deficit, increment <strong>Deficit Weeks</strong> to keep AT calibrated.
+         ${inp.deficit_weeks > 0 ? `Currently applying AT at <strong>${r.at_pct}%</strong> of BMR (Week ${inp.deficit_weeks}, ${inp.has_rt ? 'with RT' : 'no RT'}).` : 'AT not yet active (0 deficit weeks entered).'}</div>`
+      : '';
+    balanceHtml = `
+      <div class="card balance-card">
+        <div class="balance-header">
+          <span class="card-title" style="margin:0;">Energy Balance</span>
+          <span class="balance-status ${statusClass}">${statusLabel}</span>
+        </div>
+        <div class="balance-bar-wrap">
+          <div class="balance-bar" style="width:${barW}%;background:${barColor};"></div>
+        </div>
+        <div class="balance-nums">
+          <span>Intake: <strong>${fmt(r.total_kcal)} kcal</strong></span>
+          <span>TDEE avg: <strong>${fmt(r.tdee_avg)} kcal</strong></span>
+        </div>
+        ${deficitPrompt}
+      </div>`;
+  } else {
+    balanceHtml = `
+      <div class="card balance-card">
+        <p class="card-title">Energy Balance</p>
+        <div class="no-intake">Enter protein, carbs, and fat kcal to compute energy balance and deficit status.</div>
+      </div>`;
+  }
+
+  /* Warnings */
+  const warnHtml = r.warnings.length
+    ? `<div class="card"><p class="card-title">Flags</p><div class="warnings-wrap">${r.warnings.map(w => `<div class="warn-chip">${w}</div>`).join('')}</div></div>`
+    : '';
+
+  /* Caffeine note */
+  const caffNote = r.caff_mult > 1.0
+    ? `<span style="font-size:.67rem;color:var(--green);"> ×1.05 caffeine modifier active</span>`
+    : '';
+
+  document.getElementById('dashboard').innerHTML = `
+
+    <!-- Three TDEE cards -->
+    <div class="tdee-row">
+      <div class="tdee-card primary">
+        <div class="tc-label">Daily Average</div>
+        <div class="tc-value">${fmt(r.tdee_avg)}</div>
+        <div class="tc-sub">kcal / day</div>
+        <div class="tc-days">7-day average</div>
+      </div>
+      <div class="tdee-card training">
+        <div class="tc-label">Training Day</div>
+        <div class="tc-value">${fmt(r.tdee_training)}</div>
+        <div class="tc-sub">kcal / training day</div>
+        <div class="tc-days">${r.training_days} of 7 days</div>
+      </div>
+      <div class="tdee-card rest">
+        <div class="tc-label">Rest Day</div>
+        <div class="tc-value">${fmt(r.tdee_rest)}</div>
+        <div class="tc-sub">kcal / rest day</div>
+        <div class="tc-days">${r.rest_days} of 7 days</div>
+      </div>
+    </div>
+
+    ${balanceHtml}
+
+    <!-- Body Composition Tiles -->
+    <div class="card">
+      <p class="card-title">Body Composition</p>
+      <div class="tile-grid">
+        <div class="tile">
+          <div class="tl">Body Weight</div>
+          <div class="tv">${r.bw_kg}</div>
+          <div class="ts">kg</div>
+        </div>
+        <div class="tile">
+          <div class="tl">Fat-Free Mass</div>
+          <div class="tv" style="color:var(--green)">${r.ffm}</div>
+          <div class="ts">kg FFM</div>
+        </div>
+        <div class="tile">
+          <div class="tl">Fat Mass</div>
+          <div class="tv" style="color:var(--yellow)">${r.fm}</div>
+          <div class="ts">kg FM</div>
+        </div>
+        <div class="tile">
+          <div class="tl">Body Fat</div>
+          <div class="tv" style="color:var(--red)">${inp.bf}%</div>
+          <div class="ts">body fat %</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TDEE Breakdown -->
+    <div class="card">
+      <p class="card-title">TDEE Breakdown — Daily Average</p>
+      <div class="stacked-bar">
+        <div class="bar-seg" style="width:${pct(r.bmr)}%;background:var(--accent)"></div>
+        <div class="bar-seg" style="width:${pct(r.tef)}%;background:var(--yellow)"></div>
+        <div class="bar-seg" style="width:${pct(r.neat)}%;background:var(--purple)"></div>
+        <div class="bar-seg" style="width:${pct(r.eee_daily_avg)}%;background:var(--green)"></div>
+      </div>
+      <div class="br-row">
+        <div class="br-l">
+          <div class="br-dot" style="background:var(--accent)"></div>
+          <div><div class="br-name">BMR</div><div class="br-desc">Basal Metabolic Rate — Tinsley FFM 2019</div></div>
+        </div>
+        <div class="br-val" style="color:var(--accent)">${fmt(r.bmr)} kcal</div>
+      </div>
+      <div class="br-row">
+        <div class="br-l">
+          <div class="br-dot" style="background:var(--yellow)"></div>
+          <div><div class="br-name">TEF</div><div class="br-desc">${r.tef > 0 ? r.tef_pct + '% of ' + fmt(r.total_kcal) + ' kcal intake' : 'No macro data entered'}</div></div>
+        </div>
+        <div class="br-val" style="color:var(--yellow)">${r.tef > 0 ? '+' + fmt(r.tef) + ' kcal' : '—'}</div>
+      </div>
+      <div class="br-row">
+        <div class="br-l">
+          <div class="br-dot" style="background:var(--purple)"></div>
+          <div><div class="br-name">NEAT</div><div class="br-desc">Non-Exercise Activity Thermogenesis — fixed</div></div>
+        </div>
+        <div class="br-val" style="color:var(--purple)">+${fmt(r.neat)} kcal</div>
+      </div>
+      <div class="br-row">
+        <div class="br-l">
+          <div class="br-dot" style="background:var(--green)"></div>
+          <div><div class="br-name">EEE</div><div class="br-desc">Daily avg across ${r.training_days} training / ${r.rest_days} rest days${caffNote}</div></div>
+        </div>
+        <div class="br-val" style="color:var(--green)">${r.eee_daily_avg > 0 ? '+' + fmt(r.eee_daily_avg) + ' kcal' : '—'}</div>
+      </div>
+      ${r.at > 0 ? `
+      <div class="br-row">
+        <div class="br-l">
+          <div class="br-dot" style="background:var(--red)"></div>
+          <div><div class="br-name">AT</div><div class="br-desc">Adaptive Thermogenesis — Week ${inp.deficit_weeks}, ${r.at_pct}% of BMR${inp.has_rt ? ' (RT maintained)' : ' (no RT)'}</div></div>
+        </div>
+        <div class="br-val" style="color:var(--red)">−${fmt(r.at)} kcal</div>
+      </div>` : ''}
+    </div>
+
+    <!-- EEE Session Detail -->
+    ${(r.eee_rt_sess > 0 || r.eee_cardio_sess > 0 || r.eee_hiit_sess > 0) ? `
+    <div class="card">
+      <p class="card-title">EEE — Weekly Session Summary</p>
+      <div class="weekly-grid">
+        ${r.eee_rt_sess > 0 ? `
+        <div class="wk-tile">
+          <div class="wl">RT / Session</div>
+          <div class="wv" style="color:var(--green)">${fmt(r.eee_rt_sess)} kcal</div>
+        </div>` : ''}
+        ${r.eee_cardio_sess > 0 ? `
+        <div class="wk-tile">
+          <div class="wl">Cardio / Session</div>
+          <div class="wv" style="color:var(--cyan)">${fmt(r.eee_cardio_sess)} kcal</div>
+        </div>` : ''}
+        ${r.eee_hiit_sess > 0 ? `
+        <div class="wk-tile">
+          <div class="wl">HIIT / Session</div>
+          <div class="wv" style="color:var(--yellow)">${fmt(r.eee_hiit_sess)} kcal</div>
+        </div>` : ''}
+        <div class="wk-tile">
+          <div class="wl">EEE Weekly Total</div>
+          <div class="wv" style="color:var(--green)">${fmt(r.eee_weekly)} kcal</div>
+        </div>
+        <div class="wk-tile">
+          <div class="wl">EEE Daily Avg</div>
+          <div class="wv">${fmt(r.eee_daily_avg)} kcal</div>
+        </div>
+        <div class="wk-tile">
+          <div class="wl">Per Training Day</div>
+          <div class="wv">${r.training_days > 0 ? fmt(Math.round(r.eee_weekly / r.training_days)) + ' kcal' : '—'}</div>
+        </div>
+      </div>
+    </div>` : ''}
+
+    <!-- BMR Cross-Check -->
+    <div class="card">
+      <p class="card-title">BMR Cross-Check ${divBadge}</p>
+      ${divNote}
+      <div class="cc-grid">
+        <div class="cc-tile">
+          <div class="cl">Tinsley FFM 2019</div>
+          <div class="cv" style="color:var(--accent)">${fmt(r.bmr_t)} <small style="font-size:.65rem;color:var(--muted)">kcal</small></div>
+        </div>
+        <div class="cc-tile">
+          <div class="cl">Cunningham 1980</div>
+          <div class="cv" style="color:var(--purple)">${fmt(r.bmr_c)} <small style="font-size:.65rem;color:var(--muted)">kcal</small></div>
+        </div>
+      </div>
+      <div style="font-size:.69rem;color:var(--muted);margin-top:6px;line-height:1.6;">
+        Tinsley: (25.9 × FFM) + 284 &nbsp;·&nbsp; Cunningham: (22 × FFM) + 500 &nbsp;·&nbsp; FFM = ${r.ffm} kg
+      </div>
+    </div>
+
+    ${warnHtml}
+  `;
+}
+
+/* ═══════════════════════════════════════════════════
+   HISTORY
+═══════════════════════════════════════════════════ */
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('bm_history') || '[]'); }
+  catch { return []; }
+}
+
+function renderHistory() {
+  const history = getHistory();
+  const wrap = document.getElementById('history-wrap');
+  if (!history.length) {
+    wrap.innerHTML = '<div class="empty-state">No entries logged yet.</div>';
+    return;
+  }
+  const rows = history.map((e, idx) => {
+    const r = e.results;
+    const bwDisp = e.unit === 'lb'
+      ? (r.bw_kg * 2.20462).toFixed(1) + ' lb'
+      : r.bw_kg + ' kg';
+    const date = e.inputs.date || new Date(e.ts).toISOString().split('T')[0];
+    const defStr = r.deficit_kcal !== null
+      ? (r.deficit_status === 'deficit' ? `<span style="color:var(--red)">−${fmt(Math.abs(r.deficit_kcal))}</span>`
+       : r.deficit_status === 'surplus' ? `<span style="color:var(--accent)">+${fmt(Math.abs(r.deficit_kcal))}</span>`
+       : `<span style="color:var(--muted)">≈0</span>`)
+      : '—';
+    return `<tr>
+      <td>${date}</td>
+      <td>${bwDisp}</td>
+      <td>${e.inputs.bf}%</td>
+      <td>${r.ffm} kg</td>
+      <td class="num">${fmt(r.bmr)}</td>
+      <td class="num" style="color:var(--accent)">${fmt(r.tdee_avg)}</td>
+      <td class="num" style="color:var(--green)">${fmt(r.tdee_training)}</td>
+      <td class="num" style="color:var(--purple)">${fmt(r.tdee_rest)}</td>
+      <td>${defStr}</td>
+      <td><button class="del-row-btn" onclick="deleteEntry(${idx})" title="Remove">✕</button></td>
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table class="history-table">
+      <thead><tr>
+        <th>Date</th>
+        <th>Body Wt</th>
+        <th>BF%</th>
+        <th>FFM</th>
+        <th>BMR</th>
+        <th>TDEE Avg</th>
+        <th>Training Day</th>
+        <th>Rest Day</th>
+        <th>Δ Balance</th>
+        <th></th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function deleteEntry(idx) {
+  const history = getHistory();
+  history.splice(idx, 1);
+  localStorage.setItem('bm_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function clearHistory() {
+  if (confirm('Clear all logged entries from history?')) {
+    localStorage.removeItem('bm_history');
+    renderHistory();
+  }
+}
+</script>
+</body>
+</html>
